@@ -23,24 +23,28 @@
     "processed_full": 39,
     "delta_skipped": 6,
     "processing_savings": 0.133,
-    "seconds_one_day": 0.0553
+    "seconds_one_day": 0.0868
   },
   "baseline": {
     "alerts": {
-      "count": 10,
-      "titles": [
-        "Person at main gate, 00:01.",
-        "Person loitering at main gate, 00:01.",
-        "Person at main gate, 00:01.",
-        "Person loitering at main gate, 00:01.",
-        "Person at main gate, 00:02.",
-        "Person loitering at main gate, 00:02.",
-        "Person at main gate, 08:04.",
-        "Person at main gate, 08:04.",
-        "Person at main gate, 08:05.",
-        "Low battery, 16:10."
-      ]
+      "tp": 3,
+      "fp": 7,
+      "fn": 1,
+      "precision": 0.3,
+      "recall": 0.75
     },
+    "alert_titles": [
+      "Person at main gate, 00:01.",
+      "Person loitering at main gate, 00:01.",
+      "Person at main gate, 00:01.",
+      "Person loitering at main gate, 00:01.",
+      "Person at main gate, 00:02.",
+      "Person loitering at main gate, 00:02.",
+      "Person at main gate, 08:04.",
+      "Person at main gate, 08:04.",
+      "Person at main gate, 08:05.",
+      "Low battery, 16:10."
+    ],
     "daytime_worker_false_positive": true,
     "midnight_loiter_detected": true,
     "f150_visit_count": null,
@@ -53,25 +57,55 @@
     "processed_full": 45,
     "delta_skipped": 0,
     "processing_savings": 0.0,
-    "seconds_one_day": 0.0022
+    "scoring_notes": "Same four expected events as Daybook. First matching midnight or battery alert is a TP; duplicate midnight alerts and daytime gate-worker alerts are FP; missed re-entry is FN.",
+    "seconds_one_day": 0.0035
   },
   "scaled_10x": {
     "daybook": {
       "days": 10,
       "frames": 450,
-      "seconds": 0.8588,
-      "ms_per_frame": 1.908
+      "seconds": 1.2251,
+      "ms_per_frame": 2.722
     },
     "baseline": {
       "days": 10,
       "frames": 450,
-      "seconds": 0.0211,
-      "ms_per_frame": 0.047
+      "seconds": 0.0173,
+      "ms_per_frame": 0.039
+    }
+  },
+  "local_wall_clock": {
+    "note": "Honest local timing on this machine. Daybook is slower than regex because it writes memory, coverage, and SQLite. This is not a VLM timing.",
+    "daybook_seconds_one_day": 0.0868,
+    "baseline_seconds_one_day": 0.0035,
+    "daybook_ms_per_frame_10x": 2.722,
+    "baseline_ms_per_frame_10x": 0.039
+  },
+  "vlm_scalability": {
+    "assumption": "Realistic 1-hour patrol, 1 FPS, 85% static frames, ~600 ms cloud VLM latency per analysed frame.",
+    "patrol_frames": 3600,
+    "static_ratio": 0.85,
+    "vlm_latency_ms": 600,
+    "naive_1fps": {
+      "vlm_calls": 3600,
+      "estimated_vlm_seconds": 2160.0
+    },
+    "delta_gated": {
+      "vlm_calls": 540,
+      "estimated_vlm_seconds": 324.0,
+      "calls_avoided": 3060
+    },
+    "story_day_measured": {
+      "frames": 45,
+      "delta_skipped": 6,
+      "processed_full": 39,
+      "note": "Story day is sampled keyframes, so its skip rate is lower than a dense 1 FPS patrol."
     }
   },
   "notes": [
     "Baseline is a stateless caption matcher with no telemetry fusion, coverage ledger, or entity memory.",
     "Daybook metrics are computed from the implemented pipeline, not hand-filled.",
-    "10x stream replays the same 45-frame day across 10 dated copies."
+    "10x stream replays the same 45-frame day across 10 dated copies.",
+    "VLM numbers are a projection, not a measured cloud bill."
   ]
 }

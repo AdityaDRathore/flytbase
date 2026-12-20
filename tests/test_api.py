@@ -31,6 +31,27 @@ def test_health_and_core_endpoints(tmp_path: Path) -> None:
     assert asked["mode"] in {"live_ai", "deterministic_fallback"}
 
 
+def test_live_event_injection_telemetry_override(tmp_path: Path) -> None:
+    client = TestClient(create_app(tmp_path / "api.db", autorun=True))
+    response = client.post(
+        "/api/inject",
+        json={
+            "caption": "Emergency: person climbing at the loading bay",
+            "zone_id": "south_fence",
+            "ts": "2026-12-19T18:12:00+05:30",
+            "battery_pct": 61,
+            "flight_state": "patrol",
+        },
+    )
+    assert response.status_code == 200
+    frame = response.json()["frame"]
+    assert frame["caption_zone_claim"] == "loading_bay"
+    assert frame["zone_id"] == "south_fence"
+    assert frame["zone_mismatch"] is True
+    stored = client.get("/api/frames", params={"zone": "south_fence"}).json()["frames"]
+    assert any(item["frame_id"] == frame["frame_id"] for item in stored)
+
+
 def test_analyze_image_fallback(tmp_path: Path) -> None:
     client = TestClient(create_app(tmp_path / "api.db", autorun=True))
     response = client.post("/api/analyze-image", files={"file": ("frame.jpg", b"not-an-image", "image/jpeg")})

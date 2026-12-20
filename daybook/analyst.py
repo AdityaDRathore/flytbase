@@ -114,6 +114,14 @@ def answer(engine: DaybookEngine, question: str) -> dict[str, Any]:
         status = status_at(rec, f"{engine.date}T13:00:00+05:30")
         text = f"South fence status is {status}. Unobserved is not clear."
         citations = []
+    elif "warehouse" in q:
+        hits = [f for f in frames if f["zone_id"] == "warehouse_east"]
+        citations = _cite(hits)
+        last = engine.ledger["warehouse_east"].get("last_observed_ts")
+        text = (
+            f"Warehouse east was last observed at {last}. "
+            "The 16:10 low-battery abort turned the drone back before that zone, so the afternoon pass missed it."
+        )
     elif "afternoon" in q or "battery" in q or "patrol stop" in q:
         hits = [f for f in frames if f["frame_id"] in {"frm_038", "frm_039"}]
         citations = _cite(hits)

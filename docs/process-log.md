@@ -29,3 +29,5 @@ Running notes for the report and the video. Aditya will rewrite the final report
 - Implemented the FastAPI ingest pipeline, SQLite index, entity resolver, coverage ledger, rule engine, analyst fallback, and optional Gemini hooks.
 - Pytest: 13 passed. Ablation written to `docs/eval_results.json` from a live run, not hand-filled numbers.
 - Honest ablation note: Daybook skipped 6/45 unchanged frames, but wall-clock time is higher than the stateless baseline because it writes memory, coverage, and SQLite. The saving is work skipped, not a claim that the richer pipeline is cheaper than keyword matching.
+- Milestone 1b: Baseline now reports TP/FP/FN and precision/recall on the same four expected events. `docs/eval_results.json` also carries a VLM projection: 1 hour at 1 FPS, 85% static frames, 600 ms per call, naive vs delta-gated, next to the measured local wall-clock numbers.
+- Added `/api/inject` and a pytest case for an emergency frame whose caption says loading bay while telemetry says south fence. Pytest: 14 passed.

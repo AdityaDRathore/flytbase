@@ -12,7 +12,8 @@ from daybook.analyst import answer, attach_recommendations, day_summary
 from daybook.llm import analyze_image, mode
 from daybook.perception import parse_caption
 from daybook.pipeline import DaybookEngine
-from daybook.scenario import day_ticks
+from daybook.config import DOCK_ID, DRONE_ID, SITE_ID, ZONE_POSE
+from daybook.scenario import build_tick, day_ticks
 
 DB_PATH = Path(os.getenv("DAYBOOK_DB", "data/daybook.db"))
 
@@ -21,11 +22,22 @@ class AskBody(BaseModel):
     question: str
 
 
+class InjectBody(BaseModel):
+    caption: str
+    zone_id: str
+    ts: str | None = None
+    battery_pct: float = 64
+    flight_state: str = "patrol"
+    alt_m: float | None = None
+
+
 def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
     engine = DaybookEngine(db_path or DB_PATH)
+    replay = {"ticks": day_ticks(), "cursor": 0}
     if autorun:
         engine.run_day(day_ticks())
         attach_recommendations(engine)
+        replay["cursor"] = len(replay["ticks"])
 
     app = FastAPI(title="Rivet Yard Daybook", version="0.1.0")
     app.add_middleware(
@@ -44,7 +56,75 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
     def run_day() -> dict[str, Any]:
         state = engine.run_day(day_ticks())
         attach_recommendations(engine)
+        replay["ticks"] = day_ticks()
+        replay["cursor"] = len(replay["ticks"])
         return {"mode": mode(), "stats": state["stats"]}
+
+    @app.post("/api/reset")
+    def reset() -> dict[str, Any]:
+        engine.reset()
+        replay["ticks"] = day_ticks()
+        replay["cursor"] = 0
+        return {"mode": mode(), "cursor": 0, "total": len(replay["ticks"])}
+
+    @app.post("/api/step")
+    def step() -> dict[str, Any]:
+        if replay["cursor"] == 0 and not engine.store.query_frames():
+            engine.reset()
+        if replay["cursor"] >= len(replay["ticks"]):
+            attach_recommendations(engine)
+            return {"mode": mode(), "done": True, "cursor": replay["cursor"], "frame": None}
+        tick = replay["ticks"][replay["cursor"]]
+        frame = engine.ingest(tick)
+        replay["cursor"] += 1
+        if replay["cursor"] >= len(replay["ticks"]):
+            engine._finalize()
+            attach_recommendations(engine)
+        return {
+            "mode": mode(),
+            "done": replay["cursor"] >= len(replay["ticks"]),
+            "cursor": replay["cursor"],
+            "total": len(replay["ticks"]),
+            "frame": frame,
+        }
+
+    @app.post("/api/inject")
+    def inject(body: InjectBody) -> dict[str, Any]:
+        frames = engine.store.query_frames()
+        next_index = (max((f["frame_index"] for f in frames), default=0) + 1)
+        ts = body.ts or "2026-12-19T18:12:00+05:30"
+        clock = ts[11:19]
+        date = ts[:10]
+        lat, lon, default_alt = ZONE_POSE.get(body.zone_id, ZONE_POSE["main_gate"])
+        tick = {
+            "frame_index": next_index,
+            "ts": ts,
+            "caption": body.caption,
+            "source": "simulated_text",
+            "telemetry": {
+                "telemetry_id": f"tel_inject_{next_index:03d}",
+                "site_id": SITE_ID,
+                "drone_id": DRONE_ID,
+                "dock_id": DOCK_ID,
+                "ts": ts,
+                "lat": lat,
+                "lon": lon,
+                "alt_m": body.alt_m if body.alt_m is not None else default_alt,
+                "heading_deg": 180.0,
+                "battery_pct": body.battery_pct,
+                "flight_state": body.flight_state,
+                "zone_id": body.zone_id,
+                "waypoint_id": body.zone_id,
+                "gps_ok": True,
+                "looking_at_zone": body.flight_state == "patrol",
+            },
+        }
+        # Keep clock formatting honest if a short timestamp is supplied.
+        if len(clock) != 8:
+            tick = build_tick((next_index, "18:12:00", body.zone_id, body.flight_state, body.battery_pct, body.caption), date)
+        frame = engine.ingest(tick)
+        attach_recommendations(engine)
+        return {"mode": mode(), "frame": frame}
 
     @app.get("/api/state")
     def state() -> dict[str, Any]:
@@ -77,6 +157,15 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
     @app.get("/api/summary")
     def summary() -> dict[str, Any]:
         return day_summary(engine)
+
+    @app.get("/api/eval")
+    def eval_results() -> dict[str, Any]:
+        path = Path("docs/eval_results.json")
+        if not path.exists():
+            raise HTTPException(404, "eval_results.json missing")
+        import json
+
+        return json.loads(path.read_text())
 
     @app.post("/api/ask")
     def ask(body: AskBody) -> dict[str, Any]:
