@@ -4,8 +4,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["IBM Plex Sans", "Segoe UI", "sans-serif"],
+        sans: ["Outfit", "Segoe UI", "sans-serif"],
         mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
+        display: ["Barlow Condensed", "Outfit", "sans-serif"],
       },
     },
   },

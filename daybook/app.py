@@ -227,7 +227,13 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
 
         @app.get("/")
         def index() -> FileResponse:
-            return FileResponse(DIST / "index.html")
+            return FileResponse(
+                DIST / "index.html",
+                headers={
+                    "Cache-Control": "no-store, no-cache, must-revalidate",
+                    "Pragma": "no-cache",
+                },
+            )
 
     return app
 

@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: rivet-yard-daybook
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DAYBOOK_DB
+        value: /tmp/daybook.db

@@ -7,3 +7,5 @@ data/*.db
 data/*.db-*
 frontend/node_modules/
 frontend/dist/
+FlytBase Agentic AI Assignment*.pdf
+*.pdf
