@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daybook.local/schemas/SecurityAlert.json",
+  "title": "SecurityAlert",
+  "description": "A hard security or safety alert decided by the rule engine. The LLM may add recommendation text, never the fire/no-fire decision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alert_id",
+    "site_id",
+    "rule_id",
+    "severity",
+    "title",
+    "ts_event_start",
+    "ts_raised",
+    "zone_id",
+    "evidence_frame_ids",
+    "decided_by",
+    "status"
+  ],
+  "properties": {
+    "alert_id": { "type": "string", "minLength": 1 },
+    "site_id": { "type": "string", "const": "rivet_yard" },
+    "rule_id": {
+      "type": "string",
+      "enum": [
+        "loiter_after_hours",
+        "after_hours_person",
+        "vehicle_reentry",
+        "low_battery",
+        "coverage_gap"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["info", "warning", "critical"]
+    },
+    "title": {
+      "type": "string",
+      "description": "Operator-facing line, e.g. Person loitering at main gate, 00:01."
+    },
+    "ts_event_start": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the underlying condition began. Loiter title uses this time."
+    },
+    "ts_raised": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the rule threshold was met."
+    },
+    "zone_id": {
+      "type": ["string", "null"],
+      "enum": [
+        "dock",
+        "main_gate",
+        "garage",
+        "loading_bay",
+        "warehouse_east",
+        "north_fence",
+        "south_fence",
+        null
+      ]
+    },
+    "entity_id": { "type": ["string", "null"] },
+    "visit_id": { "type": ["string", "null"] },
+    "evidence_frame_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "recommendation": {
+      "type": ["string", "null"],
+      "description": "Human action only: review frames, send a guard, call the owner, return drone to dock. No autonomous dispatch in this prototype."
+    },
+    "recommendation_source": {
+      "type": ["string", "null"],
+      "enum": ["gemini", "fallback_template", null]
+    },
+    "decided_by": { "type": "string", "const": "rule_engine" },
+    "status": {
+      "type": "string",
+      "enum": ["open", "acknowledged", "closed"]
+    },
+    "dedupe_key": {
+      "type": "string",
+      "description": "rule_id + zone_id or entity_id + open incident window."
+    }
+  }
+}

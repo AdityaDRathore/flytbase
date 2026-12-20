@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daybook.local/schemas/ZoneCoverage.json",
+  "title": "ZoneCoverage",
+  "description": "What the drone actually observed in one zone on one site day. Unobserved is not clear.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "site_id",
+    "zone_id",
+    "date",
+    "restricted",
+    "windows",
+    "observed_seconds",
+    "sla_seconds",
+    "status"
+  ],
+  "properties": {
+    "site_id": { "type": "string", "const": "rivet_yard" },
+    "zone_id": {
+      "type": "string",
+      "enum": [
+        "dock",
+        "main_gate",
+        "garage",
+        "loading_bay",
+        "warehouse_east",
+        "north_fence",
+        "south_fence"
+      ]
+    },
+    "date": { "type": "string", "format": "date" },
+    "restricted": { "type": "boolean" },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start_ts", "end_ts", "drone_id", "frame_ids", "finding"],
+        "properties": {
+          "start_ts": { "type": "string", "format": "date-time" },
+          "end_ts": { "type": "string", "format": "date-time" },
+          "drone_id": { "type": "string" },
+          "frame_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "finding": {
+            "type": "string",
+            "enum": ["clear", "activity", "unknown"]
+          }
+        }
+      }
+    },
+    "last_observed_ts": { "type": ["string", "null"], "format": "date-time" },
+    "last_finding": {
+      "type": ["string", "null"],
+      "enum": ["clear", "activity", "unknown", null]
+    },
+    "observed_seconds": { "type": "number", "minimum": 0 },
+    "sla_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "How long an observation stays fresh. Prototype default: 1800 seconds for restricted zones."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["observed_clear", "observed_activity", "stale", "unobserved"],
+      "description": "Computed against a query time. stale means last seen longer ago than sla_seconds. unobserved means never seen this day."
+    },
+    "query_ts": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Time at which status was evaluated. End-of-day snapshot uses 23:59:59."
+    }
+  }
+}

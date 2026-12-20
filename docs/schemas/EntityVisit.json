@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daybook.local/schemas/EntityVisit.json",
+  "title": "EntityVisit",
+  "description": "One continuous presence of a resolved entity on site. Re-entry after close opens a new visit for the same entity_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "visit_id",
+    "entity_id",
+    "site_id",
+    "object_class",
+    "canonical_label",
+    "visit_index_today",
+    "entry_ts",
+    "entry_zone",
+    "last_zone",
+    "dwell_seconds",
+    "frame_ids",
+    "status",
+    "reentry"
+  ],
+  "properties": {
+    "visit_id": { "type": "string", "minLength": 1 },
+    "entity_id": { "type": "string", "minLength": 1 },
+    "site_id": { "type": "string", "const": "rivet_yard" },
+    "object_class": {
+      "type": "string",
+      "enum": ["person", "vehicle", "animal", "package"]
+    },
+    "canonical_label": {
+      "type": "string",
+      "description": "Best resolved name so far, e.g. Blue Ford F150. Early frames may only support Blue pickup."
+    },
+    "attrs_resolved": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "color_norm": { "type": ["string", "null"] },
+        "make_norm": { "type": ["string", "null"] },
+        "model_norm": { "type": ["string", "null"] },
+        "subclass": { "type": ["string", "null"] }
+      }
+    },
+    "aliases_seen": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Raw captions or labels that were folded into this entity, including drifted descriptions."
+    },
+    "visit_index_today": { "type": "integer", "minimum": 1 },
+    "entry_ts": { "type": "string", "format": "date-time" },
+    "exit_ts": { "type": ["string", "null"], "format": "date-time" },
+    "entry_zone": { "type": "string" },
+    "last_zone": { "type": "string" },
+    "last_seen_ts": { "type": "string", "format": "date-time" },
+    "dwell_seconds": { "type": "number", "minimum": 0 },
+    "frame_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "status": { "type": "string", "enum": ["open", "closed"] },
+    "reentry": {
+      "type": "boolean",
+      "description": "True when visit_index_today >= 2."
+    },
+    "close_reason": {
+      "type": ["string", "null"],
+      "enum": ["departed", "timeout", "end_of_day", null]
+    }
+  }
+}

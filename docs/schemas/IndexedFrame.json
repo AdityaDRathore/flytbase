@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daybook.local/schemas/IndexedFrame.json",
+  "title": "IndexedFrame",
+  "description": "One stored video frame after perception and telemetry fusion. Queryable by time or object.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "frame_id",
+    "site_id",
+    "drone_id",
+    "ts",
+    "frame_index",
+    "source",
+    "caption_raw",
+    "telemetry_id",
+    "zone_id",
+    "observations",
+    "indexed_objects",
+    "entity_ids",
+    "delta",
+    "coverage_counted"
+  ],
+  "properties": {
+    "frame_id": { "type": "string", "minLength": 1 },
+    "site_id": { "type": "string", "const": "rivet_yard" },
+    "drone_id": { "type": "string", "minLength": 1 },
+    "ts": { "type": "string", "format": "date-time" },
+    "frame_index": { "type": "integer", "minimum": 1 },
+    "source": {
+      "type": "string",
+      "enum": ["simulated_text", "vlm", "cached_fallback", "operator_caption"]
+    },
+    "caption_raw": { "type": "string" },
+    "image_uri": { "type": ["string", "null"] },
+    "telemetry_id": { "type": "string", "minLength": 1 },
+    "zone_id": {
+      "type": "string",
+      "enum": [
+        "dock",
+        "main_gate",
+        "garage",
+        "loading_bay",
+        "warehouse_east",
+        "north_fence",
+        "south_fence"
+      ]
+    },
+    "caption_zone_claim": {
+      "type": ["string", "null"],
+      "description": "Zone named in the caption, if any. Kept even when it disagrees with telemetry."
+    },
+    "zone_mismatch": { "type": "boolean" },
+    "observations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Observation" }
+    },
+    "indexed_objects": {
+      "type": "array",
+      "description": "Normalised search tokens, e.g. truck, ford, f150, person, van.",
+      "items": { "type": "string" }
+    },
+    "entity_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "delta": {
+      "type": "string",
+      "enum": ["new", "update", "unchanged"],
+      "description": "unchanged frames are indexed but do not open a new visit or re-run event logic."
+    },
+    "coverage_counted": {
+      "type": "boolean",
+      "description": "True when this frame updates the zone coverage ledger."
+    },
+    "perception_notes": { "type": ["string", "null"] }
+  },
+  "$defs": {
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["obs_id", "object_class", "confidence"],
+      "properties": {
+        "obs_id": { "type": "string" },
+        "object_class": {
+          "type": "string",
+          "enum": ["person", "vehicle", "animal", "package", "none"]
+        },
+        "subclass": {
+          "type": ["string", "null"],
+          "description": "e.g. pickup, truck, van, sedan, worker"
+        },
+        "color_raw": { "type": ["string", "null"] },
+        "color_norm": {
+          "type": ["string", "null"],
+          "description": "dark blue normalises to blue for matching; raw is retained."
+        },
+        "make_raw": { "type": ["string", "null"] },
+        "make_norm": { "type": ["string", "null"] },
+        "model_raw": { "type": ["string", "null"] },
+        "model_norm": {
+          "type": ["string", "null"],
+          "description": "F-150 and F150 both normalise to f150."
+        },
+        "action": {
+          "type": ["string", "null"],
+          "enum": [
+            "entering",
+            "leaving",
+            "parked",
+            "driving",
+            "standing",
+            "walking",
+            "loitering",
+            "unloading",
+            "unknown",
+            null
+          ]
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

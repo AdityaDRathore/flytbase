@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daybook.local/schemas/TelemetryFrame.json",
+  "title": "TelemetryFrame",
+  "description": "One telemetry sample from a docked drone. Time and zone on this record are authoritative for fusion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "telemetry_id",
+    "site_id",
+    "drone_id",
+    "dock_id",
+    "ts",
+    "lat",
+    "lon",
+    "alt_m",
+    "battery_pct",
+    "flight_state",
+    "zone_id",
+    "gps_ok"
+  ],
+  "properties": {
+    "telemetry_id": { "type": "string", "minLength": 1 },
+    "site_id": { "type": "string", "const": "rivet_yard" },
+    "drone_id": { "type": "string", "minLength": 1 },
+    "dock_id": { "type": "string", "minLength": 1 },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 timestamp in site local time with offset, e.g. 2026-12-19T00:01:00+05:30"
+    },
+    "lat": { "type": "number" },
+    "lon": { "type": "number" },
+    "alt_m": { "type": "number", "minimum": 0 },
+    "heading_deg": { "type": ["number", "null"], "minimum": 0, "maximum": 360 },
+    "battery_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "flight_state": {
+      "type": "string",
+      "enum": ["docked", "launching", "patrol", "returning", "landing", "charging"]
+    },
+    "zone_id": {
+      "type": "string",
+      "enum": [
+        "dock",
+        "main_gate",
+        "garage",
+        "loading_bay",
+        "warehouse_east",
+        "north_fence",
+        "south_fence"
+      ]
+    },
+    "waypoint_id": { "type": ["string", "null"] },
+    "gps_ok": { "type": "boolean" },
+    "looking_at_zone": {
+      "type": "boolean",
+      "description": "True only when the aircraft is airborne and the camera is observing zone_id. Docked samples never count as coverage."
+    }
+  }
+}
