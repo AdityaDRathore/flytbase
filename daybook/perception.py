@@ -16,6 +16,19 @@ ZONE_PATTERNS = [
     (re.compile(r"\bgate\b", re.I), "main_gate"),
 ]
 
+
+def claim_zone(caption: str) -> str | None:
+    text = strip_frame_prefix(caption)
+    if re.search(r"\bgate motion\b", text, re.I) and not re.search(r"\bmain gate\b", text, re.I):
+        # Launch captions mention the gate trigger, not the camera zone.
+        text_wo = re.sub(r"\bgate motion\b", "", text, flags=re.I)
+    else:
+        text_wo = text
+    for pattern, zone_id in ZONE_PATTERNS:
+        if pattern.search(text_wo):
+            return zone_id
+    return None
+
 COLOR_PATTERNS = [
     (re.compile(r"\bdark blue\b", re.I), "dark blue", "blue"),
     (re.compile(r"\bblue\b", re.I), "blue", "blue"),
@@ -27,14 +40,6 @@ COLOR_PATTERNS = [
 
 def strip_frame_prefix(caption: str) -> str:
     return FRAME_PREFIX.sub("", caption or "").strip()
-
-
-def claim_zone(caption: str) -> str | None:
-    text = strip_frame_prefix(caption)
-    for pattern, zone_id in ZONE_PATTERNS:
-        if pattern.search(text):
-            return zone_id
-    return None
 
 
 def _color(text: str) -> tuple[str | None, str | None]:

@@ -4,18 +4,25 @@ import os
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from daybook.analyst import answer, attach_recommendations, day_summary
+from daybook.envload import load_dotenv
 from daybook.llm import analyze_image, mode
 from daybook.perception import parse_caption
 from daybook.pipeline import DaybookEngine
 from daybook.config import DOCK_ID, DRONE_ID, SITE_ID, ZONE_POSE
 from daybook.scenario import build_tick, day_ticks
 
+load_dotenv()
 DB_PATH = Path(os.getenv("DAYBOOK_DB", "data/daybook.db"))
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "frontend" / "dist"
+SAMPLES = ROOT / "frontend" / "public" / "samples"
 
 
 class AskBody(BaseModel):
@@ -174,17 +181,26 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
         return answer(engine, body.question)
 
     @app.post("/api/analyze-image")
-    async def analyze(file: UploadFile = File(...)) -> dict[str, Any]:
+    async def analyze(file: UploadFile = File(...), caption: str | None = Form(None)) -> dict[str, Any]:
         raw = await file.read()
         live = analyze_image(raw, file.content_type or "image/jpeg")
         if live:
-            caption = live.get("caption") or "uploaded frame"
-            parsed = parse_caption(caption)
+            text = live.get("caption") or caption or "uploaded frame"
+            parsed = parse_caption(text)
             return {
                 "mode": "live_ai",
-                "caption": caption,
+                "caption": text,
                 "objects": live.get("objects") or parsed["indexed_objects"],
                 "observations": parsed["observations"],
+            }
+        if caption:
+            parsed = parse_caption(caption)
+            return {
+                "mode": "deterministic_fallback",
+                "caption": caption,
+                "objects": parsed["indexed_objects"],
+                "observations": parsed["observations"],
+                "detail": "Vision model unavailable. Used the supplied sample caption through the same parser.",
             }
         return {
             "mode": "deterministic_fallback",
@@ -193,6 +209,15 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
             "observations": [],
             "detail": "No GEMINI_API_KEY or the vision call failed. Provide a caption to the text pipeline, or retry with a key.",
         }
+
+    if SAMPLES.exists():
+        app.mount("/samples", StaticFiles(directory=SAMPLES), name="samples")
+    if DIST.exists():
+        app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+        @app.get("/")
+        def index() -> FileResponse:
+            return FileResponse(DIST / "index.html")
 
     return app
 

@@ -18,7 +18,7 @@ def fallback_summary(engine: DaybookEngine) -> str:
     loiter = next((a for a in engine.rules.alerts if a["rule_id"] == "loiter_after_hours"), None)
     open_visit = next((v for v in visits if v["status"] == "open"), None)
     parts = [
-        "Rivet Yard daybook:",
+        "Rivet Yard daybook",
         f"the blue Ford F150 entered {len(visits)} time{'s' if len(visits) != 1 else ''}",
     ]
     if loiter:
@@ -28,7 +28,7 @@ def fallback_summary(engine: DaybookEngine) -> str:
             "at 23:59 the F150 visit is still open, so it is either still on site after hours or departed during an unmonitored window"
         )
     parts.append("south fence was never observed")
-    return ", ".join(parts) + "."
+    return ". ".join(parts) + "."
 
 
 def day_summary(engine: DaybookEngine) -> dict[str, Any]:

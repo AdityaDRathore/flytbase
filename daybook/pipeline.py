@@ -102,7 +102,12 @@ class DaybookEngine:
             if obs.get("action") == "leaving" and visit["status"] == "open":
                 self._close_visit(visit, tick["ts"], "departed")
 
-        if telemetry.get("looking_at_zone"):
+        if "gone" in caption.lower():
+            for visit in self.visits:
+                if visit["status"] == "open" and visit["object_class"] == "vehicle" and visit["last_zone"] == zone_id:
+                    self._close_visit(visit, tick["ts"], "departed")
+
+        if telemetry.get("looking_at_zone") or zone_id == "dock":
             observe(
                 self.ledger,
                 zone_id,
@@ -298,4 +303,5 @@ class DaybookEngine:
                 "processed_full": self.processed_full,
                 "delta_skipped": self.delta_skipped,
             },
+            "telemetry": self.store.all_payloads("telemetry_frames"),
         }
