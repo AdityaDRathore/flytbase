@@ -67,6 +67,10 @@
     "close_reason": {
       "type": ["string", "null"],
       "enum": ["departed", "timeout", "end_of_day", null]
+    },
+    "end_of_day_note": {
+      "type": ["string", "null"],
+      "description": "If a visit is still open at 23:59, the analyst records that the entity is either still on site after hours or departed during an unmonitored window."
     }
   }
 }

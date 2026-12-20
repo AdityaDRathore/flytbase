@@ -62,7 +62,7 @@ flowchart LR
 
 3. **Fusion.** Zone and time come from telemetry when present. Caption location is kept as a claim. A mismatch is stored, not silently overwritten. Battery and `flight_state=docked` feed safety and coverage, not object labels.
 
-4. **Delta gate.** If zone, objects, and attributes are unchanged from the previous observation of that view, the frame is still indexed, but visit logic and the analyst are not re-run as if a new event occurred. This is the main processing saving versus a stateless baseline.
+4. **Delta gate.** If zone, objects, and attributes are unchanged from the previous observation of that view, the frame is still indexed with `delta_skipped=true`. Dwell clocks still advance, but the frame does not mint a new entity or emit a new operator log. This is the main processing saving versus a stateless baseline.
 
 5. **Entity resolution.** Attributes are normalised (`F-150` / `F150`, `pickup` / `truck`, `dark blue` / `blue`). Vehicles match on class plus compatible colour/make/model, with a time-and-zone prior. People match on continuity first; clothing colour is a weak cue. Drifted names update the canonical label; they do not mint a new entity by default.
 
@@ -78,15 +78,15 @@ flowchart LR
 
 ## Alert rules (prototype)
 
-| Rule | Fires when | Does not fire when |
-|---|---|---|
-| `loiter_after_hours` | Person dwell at a restricted zone ≥ 90s during 22:00–06:00 | Daytime worker passing the gate |
-| `after_hours_person` | Person observed in a restricted zone after hours, even before loiter dwell | Same person already covered by the loiter alert |
-| `vehicle_reentry` | Same resolved vehicle opens visit 2+ in the day | Same visit still open; drifted rename of the parked vehicle |
-| `low_battery` | Airborne battery ≤ 20% | Docked charging |
-| `coverage_gap` | Query or end-of-patrol: restricted zone unobserved or stale beyond the site SLA | Zone observed inside the SLA window |
+| Rule | Severity | Fires when | Does not fire when |
+|---|---|---|---|
+| `after_hours_person` | medium | Person observed in a restricted zone after hours | Daytime presence, even if dwell exceeds 90s |
+| `loiter_after_hours` | critical | Person dwell at a restricted zone ≥ 90s during 22:00–06:00 | Daytime worker dwelling at the gate |
+| `vehicle_reentry` | medium | Same resolved vehicle opens visit 2+ in the day | Same visit still open; drifted rename of the parked vehicle |
+| `low_battery` | medium | Airborne battery ≤ 20% | Docked charging |
+| `coverage_gap` | medium | Query or end-of-patrol: restricted zone unobserved or stale beyond the site SLA | Zone observed inside the SLA window |
 
-Alerts are de-duplicated per rule + entity/zone + open incident. The displayed loiter time is the **start** of the dwell (`00:01`), even if the rule fires after 90 seconds.
+The 00:01 presence alert and the 00:02:30 loiter alert share one `incident_id`. The critical alert sets `escalated_from` to the medium alert, so the operator sees one escalated incident. The displayed loiter time is the **start** of the dwell (`00:01`), even if the rule fires after 90 seconds.
 
 ## Storage (prototype)
 

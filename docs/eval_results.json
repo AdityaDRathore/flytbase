@@ -1,0 +1,77 @@
+{
+  "dataset": "docs/story-24h.md",
+  "site": "rivet_yard",
+  "date": "2026-12-19",
+  "daybook": {
+    "alerts": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "daytime_worker_false_positive": false,
+    "midnight_loiter_detected": true,
+    "f150_visit_count": 2,
+    "reentry_correct": true,
+    "decoy_separated": true,
+    "north_fence_13_00": "stale",
+    "south_fence_13_00": "unobserved",
+    "blind_spot_honesty": true,
+    "warehouse_east_last_observed": "2026-12-19T08:12:00+05:30",
+    "frames": 45,
+    "processed_full": 39,
+    "delta_skipped": 6,
+    "processing_savings": 0.133,
+    "seconds_one_day": 0.0553
+  },
+  "baseline": {
+    "alerts": {
+      "count": 10,
+      "titles": [
+        "Person at main gate, 00:01.",
+        "Person loitering at main gate, 00:01.",
+        "Person at main gate, 00:01.",
+        "Person loitering at main gate, 00:01.",
+        "Person at main gate, 00:02.",
+        "Person loitering at main gate, 00:02.",
+        "Person at main gate, 08:04.",
+        "Person at main gate, 08:04.",
+        "Person at main gate, 08:05.",
+        "Low battery, 16:10."
+      ]
+    },
+    "daytime_worker_false_positive": true,
+    "midnight_loiter_detected": true,
+    "f150_visit_count": null,
+    "reentry_correct": false,
+    "decoy_separated": false,
+    "vehicle_caption_count": 12,
+    "south_fence_assumed_clear": true,
+    "blind_spot_honesty": false,
+    "frames": 45,
+    "processed_full": 45,
+    "delta_skipped": 0,
+    "processing_savings": 0.0,
+    "seconds_one_day": 0.0022
+  },
+  "scaled_10x": {
+    "daybook": {
+      "days": 10,
+      "frames": 450,
+      "seconds": 0.8588,
+      "ms_per_frame": 1.908
+    },
+    "baseline": {
+      "days": 10,
+      "frames": 450,
+      "seconds": 0.0211,
+      "ms_per_frame": 0.047
+    }
+  },
+  "notes": [
+    "Baseline is a stateless caption matcher with no telemetry fusion, coverage ledger, or entity memory.",
+    "Daybook metrics are computed from the implemented pipeline, not hand-filled.",
+    "10x stream replays the same 45-frame day across 10 dated copies."
+  ]
+}

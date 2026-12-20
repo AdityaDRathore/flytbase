@@ -19,6 +19,8 @@
     "indexed_objects",
     "entity_ids",
     "delta",
+    "delta_skipped",
+    "zone_mismatch",
     "coverage_counted"
   ],
   "properties": {
@@ -50,7 +52,10 @@
       "type": ["string", "null"],
       "description": "Zone named in the caption, if any. Kept even when it disagrees with telemetry."
     },
-    "zone_mismatch": { "type": "boolean" },
+    "zone_mismatch": {
+      "type": "boolean",
+      "description": "True when the caption names a zone that disagrees with telemetry. Telemetry zone_id wins."
+    },
     "observations": {
       "type": "array",
       "items": { "$ref": "#/$defs/Observation" }
@@ -67,7 +72,11 @@
     "delta": {
       "type": "string",
       "enum": ["new", "update", "unchanged"],
-      "description": "unchanged frames are indexed but do not open a new visit or re-run event logic."
+      "description": "unchanged frames are indexed but do not open a new visit or emit a new operator log."
+    },
+    "delta_skipped": {
+      "type": "boolean",
+      "description": "True when the frame was stored cheaply because the view did not change. Used to measure compute savings."
     },
     "coverage_counted": {
       "type": "boolean",

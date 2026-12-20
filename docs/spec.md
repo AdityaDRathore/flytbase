@@ -18,11 +18,11 @@ The assignment examples are memory problems, not detection problems. “A blue F
 
 **R1. Memory, not frame spam.**  
 The agent fuses each frame with telemetry, resolves entities across drifted descriptions, and stores visits.  
-*Test:* `blue pickup` at 09:12, `blue Ford F150` at 12:00, and `dark blue F-150` at 17:40 resolve to one vehicle with **two visits**. The operator log still includes `Blue Ford F150 spotted at garage, 12:00.`
+*Test:* `blue pickup` at 09:12 and `blue Ford F150` at 12:00 merge and upgrade one entity; `dark blue F-150` at 17:40 is visit 2 of that same vehicle. A red pickup at 10:41 stays a separate entity. The operator log still includes `Blue Ford F150 spotted at garage, 12:00.`
 
 **R2. Rules decide hard alerts; the LLM only explains.**  
 Loitering, after-hours presence, repeat re-entry, low battery, and coverage-gap warnings are deterministic. Gemini may write the one-sentence day summary, operator recommendations, and follow-up answers. Every answer cites clickable `frame_id`s. If the API key or quota is missing, a cached/deterministic fallback still answers from the index.  
-*Test:* a daytime worker at the main gate is logged and does **not** raise a loiter alert. A person remaining at the main gate from 00:01 **does** raise `Person loitering at main gate, 00:01.` Low battery at 16:10 raises a safety alert and forces return-to-dock.
+*Test:* a daytime worker dwelling at the main gate for more than 90 seconds is logged and does **not** raise a loiter alert. A person remaining at the main gate from 00:01 **does** raise `Person loitering at main gate, 00:01.`, escalated from the earlier medium after-hours alert on the same incident. Low battery at 16:10 raises a safety alert and forces return-to-dock.
 
 **R3. Coverage honesty.**  
 Each zone has a coverage ledger. A zone that was never seen, or not seen recently, is reported as unobserved or stale, never as clear.  

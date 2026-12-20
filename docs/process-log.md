@@ -19,3 +19,13 @@ Running notes for the report and the video. Aditya will rewrite the final report
   - `docs/story-24h.md`
 - Site for the story: Rivet Yard, 19 December 2026. Drift timestamps kept exactly as specified: 09:12, 12:00, 17:40.
 - Stopped for schema and story review before any prototype code.
+- Aditya approved the stack, Rivet Yard, and the core schemas, then locked five story adjustments before coding:
+  1. Keep F150 visit 2 open at 23:59 and state the unmonitored-window uncertainty. Visit 1 must merge `blue pickup` into `blue Ford F150` on the same entity.
+  2. Add a red pickup decoy so entity resolution cannot over-merge on subclass alone.
+  3. Make the daytime hi-vis worker dwell at the main gate for more than 90 seconds, proving dwell alone does not fire a daytime loiter alert.
+  4. Escalate midnight from `after_hours_person` MEDIUM to `loiter_after_hours` CRITICAL on one `incident_id`. Keep `vehicle_reentry` as MEDIUM.
+  5. Add one caption/telemetry `zone_mismatch` frame, and record `delta_skipped` on static frames.
+- Started Milestone 1: backend engine, tests, and ablation. No React UI yet.
+- Implemented the FastAPI ingest pipeline, SQLite index, entity resolver, coverage ledger, rule engine, analyst fallback, and optional Gemini hooks.
+- Pytest: 13 passed. Ablation written to `docs/eval_results.json` from a live run, not hand-filled numbers.
+- Honest ablation note: Daybook skipped 6/45 unchanged frames, but wall-clock time is higher than the stateless baseline because it writes memory, coverage, and SQLite. The saving is work skipped, not a claim that the richer pipeline is cheaper than keyword matching.

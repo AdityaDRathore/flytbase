@@ -8,6 +8,7 @@
   "required": [
     "alert_id",
     "site_id",
+    "incident_id",
     "rule_id",
     "severity",
     "title",
@@ -21,6 +22,15 @@
   "properties": {
     "alert_id": { "type": "string", "minLength": 1 },
     "site_id": { "type": "string", "const": "rivet_yard" },
+    "incident_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Shared by alerts that belong to one operator incident. The 00:01 person presence and the later loiter escalation use the same incident_id."
+    },
+    "escalated_from": {
+      "type": ["string", "null"],
+      "description": "alert_id of the earlier alert this one escalates, or null."
+    },
     "rule_id": {
       "type": "string",
       "enum": [
@@ -33,7 +43,7 @@
     },
     "severity": {
       "type": "string",
-      "enum": ["info", "warning", "critical"]
+      "enum": ["info", "medium", "critical"]
     },
     "title": {
       "type": "string",
