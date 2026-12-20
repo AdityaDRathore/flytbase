@@ -54,6 +54,14 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
         allow_headers=["*"],
     )
     app.state.engine = engine
+    summary_cache: dict[str, Any] = {"key": None, "payload": None}
+
+    def current_summary() -> dict[str, Any]:
+        key = (len(engine.store.query_frames()), len(engine.rules.alerts), mode())
+        if summary_cache["key"] != key:
+            summary_cache["payload"] = day_summary(engine)
+            summary_cache["key"] = key
+        return summary_cache["payload"]
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
@@ -137,7 +145,7 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
     def state() -> dict[str, Any]:
         payload = engine.state()
         payload["mode"] = mode()
-        payload["summary"] = day_summary(engine)
+        payload["summary"] = current_summary()
         return payload
 
     @app.get("/api/frames")
@@ -163,7 +171,7 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
 
     @app.get("/api/summary")
     def summary() -> dict[str, Any]:
-        return day_summary(engine)
+        return current_summary()
 
     @app.get("/api/eval")
     def eval_results() -> dict[str, Any]:

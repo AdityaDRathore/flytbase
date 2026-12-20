@@ -32,6 +32,13 @@ function coverageTone(zone, currentTs) {
   return "fresh";
 }
 
+function coverageLabel(zone, tone) {
+  if (tone === "missed") return "missed — battery abort";
+  if (tone === "blind") return "unobserved";
+  if (tone === "stale") return "stale >30m";
+  return (zone?.status || "unobserved").replaceAll("_", " ");
+}
+
 const TONE = {
   fresh: { fill: "#12352c", stroke: "#3dba8b", label: "Fresh" },
   stale: { fill: "#3a2e14", stroke: "#e0b15a", label: "Stale >30m" },
@@ -77,7 +84,7 @@ export default function App() {
     const [h, s] = await Promise.all([api("/api/health"), api("/api/state")]);
     const lastTs = at || s.frames?.[s.frames.length - 1]?.ts || "2026-12-19T23:59:00+05:30";
     const c = await api(`/api/coverage?at=${encodeURIComponent(lastTs)}`);
-    setHealth(h);
+    setHealth({ ...h, mode: s.summary?.mode || h.mode });
     setState(s);
     setCoverage(c.zones || []);
   }
@@ -119,6 +126,7 @@ export default function App() {
     setChat((prev) => [...prev, ans]);
     setQuestion("");
     setTab("ask");
+    if (ans.mode) setHealth((prev) => ({ ...prev, mode: ans.mode }));
   }
 
   async function sendInject(e) {
@@ -137,7 +145,9 @@ export default function App() {
     body.append("file", file);
     if (caption) body.append("caption", caption);
     const res = await fetch("/api/analyze-image", { method: "POST", body });
-    setInspect(await res.json());
+    const payload = await res.json();
+    setInspect(payload);
+    if (payload.mode) setHealth((prev) => ({ ...prev, mode: payload.mode }));
   }
 
   async function inspectSample(sample) {
@@ -150,6 +160,7 @@ export default function App() {
   const droneZone = current?.zone_id || "dock";
   const droneBox = ZONE_LAYOUT[droneZone] || ZONE_LAYOUT.dock;
   const summary = state?.summary?.summary;
+  const liveMode = health.mode;
 
   return (
     <div className="min-h-screen bg-[#071018] text-slate-100">
@@ -162,8 +173,8 @@ export default function App() {
           <button disabled={busy} onClick={() => run("/api/run-day")} className="px-3 py-2 rounded bg-cyan-500 text-slate-950 font-medium">Run Full Day</button>
           <button disabled={busy} onClick={() => run("/api/step")} className="px-3 py-2 rounded bg-slate-800 border border-slate-700">Step Frame</button>
           <button disabled={busy} onClick={() => run("/api/reset")} className="px-3 py-2 rounded bg-slate-800 border border-slate-700">Reset</button>
-          <span className={`px-3 py-1 rounded-full text-xs font-mono ${health.mode === "live_ai" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-200"}`}>
-            {health.mode === "live_ai" ? "Live AI" : "Deterministic Fallback"}
+          <span className={`px-3 py-1 rounded-full text-xs font-mono ${liveMode === "live_ai" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-200"}`}>
+            {liveMode === "live_ai" ? "Live AI" : "Deterministic Fallback"}
           </span>
         </div>
       </header>
@@ -188,16 +199,17 @@ export default function App() {
           <svg viewBox="0 0 500 370" className="w-full bg-[#08131c] rounded-lg">
             {Object.entries(ZONE_LAYOUT).map(([id, box]) => {
               const zone = coverageById[id];
-              const tone = TONE[coverageTone(zone, currentTs)];
+              const toneKey = coverageTone(zone, currentTs);
+              const tone = TONE[toneKey];
               return (
                 <g key={id} onClick={() => { setZoneFilter(id); setTab("frames"); }} className="cursor-pointer">
                   <rect x={box.x} y={box.y} width={box.w} height={box.h} rx="8" fill={tone.fill} stroke={zoneFilter === id ? "#67e8f9" : tone.stroke} strokeWidth="2" />
                   <text x={box.x + 10} y={box.y + 22} fill="#dbe7f3" fontSize="12">{box.label}</text>
-                  <text x={box.x + 10} y={box.y + 38} fill="#93a4b7" fontSize="10">{zone?.status || "unobserved"}</text>
+                  <text x={box.x + 10} y={box.y + 38} fill="#93a4b7" fontSize="10">{coverageLabel(zone, toneKey)}</text>
                 </g>
               );
             })}
-            <circle cx={droneBox.x + droneBox.w / 2} cy={droneBox.y + droneBox.h / 2} r="8" fill="#67e8f9" />
+            <circle cx={droneBox.x + droneBox.w - 16} cy={droneBox.y + 16} r="7" fill="#67e8f9" />
           </svg>
           <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-2 text-xs font-mono">
             <Hud label="Time" value={hhmm(current?.ts)} />
@@ -342,9 +354,16 @@ export default function App() {
             </form>
             <div className="rounded-xl border border-slate-800 bg-[#0c1722] p-4 space-y-3">
               <h3 className="font-medium">Image inspector</h3>
-              <div className="flex gap-2">
-                <button onClick={() => inspectSample({ file: "/samples/main-gate.png", caption: "person in dark clothing standing at the main gate" })} className="px-3 py-2 rounded bg-slate-900 border border-slate-700 text-sm">Sample: main gate</button>
-                <button onClick={() => inspectSample({ file: "/samples/garage-apron.png", caption: "blue Ford F150 spotted at garage" })} className="px-3 py-2 rounded bg-slate-900 border border-slate-700 text-sm">Sample: garage</button>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { file: "/samples/main-gate.png", caption: "person in dark clothing standing at the main gate", label: "Main gate" },
+                  { file: "/samples/garage-apron.png", caption: "blue Ford F150 spotted at garage", label: "Garage apron" },
+                ].map((sample) => (
+                  <button key={sample.file} onClick={() => inspectSample(sample)} className="text-left rounded border border-slate-700 overflow-hidden bg-slate-950">
+                    <img src={sample.file} alt={sample.label} className="w-full h-28 object-cover" />
+                    <div className="px-2 py-2 text-sm">Sample: {sample.label}</div>
+                  </button>
+                ))}
               </div>
               <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && inspectFile(e.target.files[0])} />
               {inspect && (

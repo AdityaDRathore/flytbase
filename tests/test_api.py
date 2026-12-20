@@ -60,3 +60,42 @@ def test_analyze_image_fallback(tmp_path: Path) -> None:
     assert payload["mode"] in {"live_ai", "deterministic_fallback"}
     if payload["mode"] == "deterministic_fallback":
         assert payload["detail"]
+
+
+def test_dotenv_loads_gemini_key(tmp_path: Path, monkeypatch) -> None:
+    from daybook.envload import load_dotenv
+
+    env_file = tmp_path / ".env"
+    env_file.write_text("GEMINI_API_KEY=test-key-from-dotenv\n")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    load_dotenv(env_file)
+    assert __import__("os").environ["GEMINI_API_KEY"] == "test-key-from-dotenv"
+
+
+def test_live_ai_failure_falls_back_without_500(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "invalid-rate-limited-key")
+    monkeypatch.setattr("daybook.analyst.generate_text", lambda prompt: None)
+    monkeypatch.setattr("daybook.app.analyze_image", lambda image_bytes, mime_type="image/jpeg": None)
+    client = TestClient(create_app(tmp_path / "api.db", autorun=True))
+
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["mode"] == "live_ai"
+
+    summary = client.get("/api/summary")
+    assert summary.status_code == 200
+    assert summary.json()["mode"] == "deterministic_fallback"
+    assert "south fence was never observed" in summary.json()["summary"]
+
+    asked = client.post("/api/ask", json={"question": "Was the south fence clear today?"})
+    assert asked.status_code == 200
+    assert asked.json()["mode"] == "deterministic_fallback"
+    assert "unobserved" in asked.json()["answer"].lower()
+
+    analyzed = client.post(
+        "/api/analyze-image",
+        files={"file": ("frame.jpg", b"not-an-image", "image/jpeg")},
+        data={"caption": "person in dark clothing standing at the main gate"},
+    )
+    assert analyzed.status_code == 200
+    assert analyzed.json()["mode"] == "deterministic_fallback"
