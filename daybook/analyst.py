@@ -35,8 +35,12 @@ def day_summary(engine: DaybookEngine) -> dict[str, Any]:
     evidence = [f for f in engine.store.query_frames() if "f150" in f["indexed_objects"] or "person" in f["indexed_objects"]][:8]
     fallback = fallback_summary(engine)
     prompt = (
-        "Write one sentence summarising this docked-drone daybook. Use only these facts. "
-        "Mention if the F150 visit is still open at 23:59 and that it may have left unmonitored.\n"
+        "Write exactly one sentence summarising this docked-drone daybook. Use only these facts. "
+        "Do not invent causes or mix unrelated events. "
+        "You must mention that the blue Ford F150 entered twice if that is in the logs, "
+        "that visit 2 is still open at 23:59 and may have left unmonitored, "
+        "and that the south fence was never observed.\n"
+        f"Fallback sentence: {fallback}\n"
         f"Logs: {[l['text'] for l in engine.logs]}\n"
         f"Alerts: {[a['title'] for a in engine.rules.alerts]}\n"
         f"Open visits: {[v for v in engine.visits if v['status']=='open']}\n"
@@ -61,10 +65,19 @@ def recommend(alert: dict[str, Any]) -> dict[str, Any]:
         frames=", ".join(alert.get("evidence_frame_ids") or [])
     )
     prompt = (
-        "Write one operator recommendation. Allowed actions: review footage, send a guard, contact the owner, check authorisation. "
-        f"Alert: {alert['title']}. Evidence frames: {alert.get('evidence_frame_ids')}."
+        "Write one plain-text operator recommendation for THIS alert only. "
+        "No markdown, no heading, no bullet. "
+        "Allowed actions: review footage, send a guard, contact the owner, check authorisation, return to dock. "
+        "Do not reuse advice from a different alert. "
+        f"Alert rule: {alert['rule_id']}. Title: {alert['title']}. "
+        f"Evidence frames: {alert.get('evidence_frame_ids')}. "
+        f"Fallback: {text}"
     )
     live = generate_text(prompt)
+    if live:
+        live = live.replace("**", "").replace("*", "").strip()
+        if len(live.split()) < 6:
+            live = None
     return {
         "mode": "live_ai" if live else "deterministic_fallback",
         "recommendation": live or text,

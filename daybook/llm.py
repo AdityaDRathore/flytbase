@@ -6,7 +6,12 @@ from typing import Any
 
 import httpx
 
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+# gemini-2.0-flash is retired. Prefer a current Flash model, then fall back if it is overloaded.
+GEMINI_MODELS = (
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+)
 
 
 def api_key() -> str | None:
@@ -18,28 +23,30 @@ def mode() -> str:
     return "live_ai" if api_key() else "deterministic_fallback"
 
 
-def generate_text(prompt: str) -> str | None:
+def _generate(parts: list[dict[str, Any]], timeout: float) -> str | None:
     key = api_key()
     if not key:
         return None
-    try:
-        response = httpx.post(
-            GEMINI_URL,
-            params={"key": key},
-            json={"contents": [{"parts": [{"text": prompt}]}]},
-            timeout=12.0,
-        )
-        response.raise_for_status()
-        data = response.json()
-        return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    except Exception:
-        return None
+    payload = {"contents": [{"parts": parts}]}
+    for model in GEMINI_MODELS:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        try:
+            response = httpx.post(url, params={"key": key}, json=payload, timeout=timeout)
+            if response.status_code in {404, 429, 503}:
+                continue
+            response.raise_for_status()
+            data = response.json()
+            return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except Exception:
+            continue
+    return None
+
+
+def generate_text(prompt: str) -> str | None:
+    return _generate([{"text": prompt}], timeout=25.0)
 
 
 def analyze_image(image_bytes: bytes, mime_type: str = "image/jpeg") -> dict[str, Any] | None:
-    key = api_key()
-    if not key:
-        return None
     import base64
 
     prompt = (
@@ -47,29 +54,21 @@ def analyze_image(image_bytes: bytes, mime_type: str = "image/jpeg") -> dict[str
         "Return JSON only with keys caption, objects (array of strings), zone_guess. "
         "Caption should be one sentence."
     )
-    try:
-        response = httpx.post(
-            GEMINI_URL,
-            params={"key": key},
-            json={
-                "contents": [
-                    {
-                        "parts": [
-                            {"text": prompt},
-                            {
-                                "inline_data": {
-                                    "mime_type": mime_type,
-                                    "data": base64.b64encode(image_bytes).decode("ascii"),
-                                }
-                            },
-                        ]
-                    }
-                ]
+    text = _generate(
+        [
+            {"text": prompt},
+            {
+                "inline_data": {
+                    "mime_type": mime_type,
+                    "data": base64.b64encode(image_bytes).decode("ascii"),
+                }
             },
-            timeout=20.0,
-        )
-        response.raise_for_status()
-        text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+        ],
+        timeout=30.0,
+    )
+    if not text:
+        return None
+    try:
         cleaned = text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         parsed = json.loads(cleaned)
         parsed["mode"] = "live_ai"

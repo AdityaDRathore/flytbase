@@ -58,7 +58,9 @@ def create_app(db_path: Path | None = None, autorun: bool = True) -> FastAPI:
 
     def current_summary() -> dict[str, Any]:
         key = (len(engine.store.query_frames()), len(engine.rules.alerts), mode())
-        if summary_cache["key"] != key:
+        cached = summary_cache["payload"]
+        stale_fallback = bool(cached) and mode() == "live_ai" and cached.get("mode") != "live_ai"
+        if summary_cache["key"] != key or stale_fallback:
             summary_cache["payload"] = day_summary(engine)
             summary_cache["key"] = key
         return summary_cache["payload"]
